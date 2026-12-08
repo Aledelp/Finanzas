@@ -56,7 +56,7 @@ button{cursor:pointer}
 .pos{background:var(--azul)} .neg{background:var(--coral)}
 
 /* ---------- cabecera de color ---------- */
-#app{background:#000;padding-top:env(safe-area-inset-top,0px)}
+#app:before{content:"";display:block;height:env(safe-area-inset-top,0px);background:#000}
 .field{background:var(--c);color:var(--on);--fg:var(--on);--bg:var(--c);border-bottom:3px solid var(--ink);
   padding:12px max(18px,env(safe-area-inset-right,0px)) 22px max(18px,env(safe-area-inset-left,0px))}
 .field-in{max-width:640px;margin:0 auto;display:grid;gap:14px}
