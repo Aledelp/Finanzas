@@ -24,6 +24,8 @@ await esbuild.build({
   bundle: true,
   minify: true,
   target: ['safari15'],
+  loader: { '.woff2': 'file' },
+  assetNames: 'fonts/[name]-[hash]',
   outfile: 'www/styles.css',
 });
 

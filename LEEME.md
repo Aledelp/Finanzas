@@ -6,6 +6,7 @@ App web instalable (PWA) para seguir el día a día de un plan de ahorro en pare
 - Se publica **vacía**. Incluye un ejemplo inventado, marcado como ejemplo, que se carga y se borra desde la propia app.
 - Los datos de cada uno entran con «Importar copia» (.json) o a mano en Ajustes. **Este repositorio no contiene datos personales**; no subas nunca una copia exportada (el `.gitignore` las excluye).
 - Pensada para iPhone: barra de pestañas inferior, zonas seguras, modo claro y oscuro, español y euros (1.234 €).
+- Diseño: un campo de color profundo abre cada pantalla, las cifras van en Archivo estrecha y cada bolsa tiene su color (jade, ocre, cielo, lila), todos con la misma luminosidad para que armonicen. La tipografía va incluida en la app, así que también se ve igual sin conexión.
 
 ## Pantallas
 
@@ -33,7 +34,7 @@ Cada móvil guarda sus datos. Para juntarlos: en uno, **Ajustes → Exportar cop
 ```
 src/            código fuente
   index.html    estructura
-  styles.css    estilos (claro y oscuro)
+  styles.css    sistema visual: paleta, tipografía y componentes (claro y oscuro)
   app.js        pantallas, almacenamiento y copias
   rules.js      reglas del plan: reparto, cierre, proyección, fusión (funciones puras)
   demo.js       ejemplo inventado

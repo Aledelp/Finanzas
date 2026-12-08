@@ -71,11 +71,11 @@ export function estadoInicial() {
       { id: 's-p2', nombre: 'Cuenta personal 2', entidad: '', bolsa: 'emergencia', tipo: 'efectivo', uso: 'p2', colchon: 0, saldo: 0, mod: 0 },
     ],
     categorias: [
-      { id: 'c-vivienda', nombre: 'Vivienda', emoji: '🏠', presupuesto: 0, mod: 0 },
-      { id: 'c-recibos', nombre: 'Recibos', emoji: '💡', presupuesto: 0, mod: 0 },
-      { id: 'c-alimentacion', nombre: 'Alimentación', emoji: '🛒', presupuesto: 0, mod: 0 },
-      { id: 'c-ocio', nombre: 'Ocio', emoji: '🎬', presupuesto: 0, mod: 0 },
-      { id: 'c-otros', nombre: 'Otros', emoji: '📦', presupuesto: 0, mod: 0 },
+      { id: 'c-vivienda', nombre: 'Vivienda', icono: 'casa', presupuesto: 0, mod: 0 },
+      { id: 'c-recibos', nombre: 'Recibos', icono: 'rayo', presupuesto: 0, mod: 0 },
+      { id: 'c-alimentacion', nombre: 'Alimentación', icono: 'cesta', presupuesto: 0, mod: 0 },
+      { id: 'c-ocio', nombre: 'Ocio', icono: 'ocio', presupuesto: 0, mod: 0 },
+      { id: 'c-otros', nombre: 'Otros', icono: 'caja', presupuesto: 0, mod: 0 },
     ],
     movimientos: [], fijos: [], cierres: [], fotos: [],
   };
@@ -315,7 +315,8 @@ export function sanear(o) {
   st.bolsas = lista('bolsas', b => ({ nombre: txt(b.nombre, 40), objetivo: Math.max(0, num(b.objetivo)), rent: clamp(b.rent, -50, 50), color: txt(b.color, 12) || 'grey' }));
   for (const b of ini.bolsas) if (!st.bolsas.some(x => x.id === b.id)) st.bolsas.push(b);
   st.saldos = lista('saldos', s => ({ nombre: txt(s.nombre, 40), entidad: txt(s.entidad, 40), bolsa: txt(s.bolsa), tipo: s.tipo === 'inversion' ? 'inversion' : 'efectivo', uso: ['comun', 'p1', 'p2'].includes(s.uso) ? s.uso : '', colchon: Math.max(0, num(s.colchon)), saldo: num(s.saldo), aportado: num(s.aportado), valor: num(s.valor) }));
-  st.categorias = lista('categorias', c => ({ nombre: txt(c.nombre, 30), emoji: txt(c.emoji, 8), presupuesto: Math.max(0, num(c.presupuesto)) }));
+  const icoBase = Object.fromEntries(ini.categorias.map(c => [c.id, c.icono]));
+  st.categorias = lista('categorias', c => ({ nombre: txt(c.nombre, 30), icono: txt(c.icono, 12) || icoBase[c.id] || 'punto', presupuesto: Math.max(0, num(c.presupuesto)) }));
   st.movimientos = lista('movimientos', m => ({ fecha: /^\d{4}-\d{2}-\d{2}$/.test(m.fecha) ? m.fecha : todayStr(), importe: num(m.importe), cat: txt(m.cat), cuenta: txt(m.cuenta), nota: txt(m.nota, 140), ...(m.fijo ? { fijo: txt(m.fijo) } : {}) }));
   st.fijos = lista('fijos', f => ({ nombre: txt(f.nombre, 40), importe: Math.max(0, num(f.importe)), cat: txt(f.cat), cuenta: txt(f.cuenta), dia: Math.round(clamp(f.dia || 1, 1, 31)), desde: esMes(f.desde) ? f.desde : monthOf(todayStr()), activo: f.activo !== false }));
   st.cierres = lista('cierres', c => ({ modo: txt(c.modo, 12), sobrante: num(c.sobrante), reparto: c.reparto && typeof c.reparto === 'object' ? { emergencia: num(c.reparto.emergencia), vivienda: num(c.reparto.vivienda), bolsaTotal: num(c.reparto.bolsaTotal) } : null,

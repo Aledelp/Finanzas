@@ -4,7 +4,7 @@
   "webDir": "www",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#F4F6FA",
+    "backgroundColor": "#022732",
     "scheme": "Finanzas"
   }
 }
