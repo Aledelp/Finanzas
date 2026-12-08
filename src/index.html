@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Finanzas</title>
+<meta name="description" content="Gastos del mes, ahorro, inversiones y objetivo de vivienda. Los datos se guardan solo en tu dispositivo.">
+<meta name="theme-color" content="#F4F6FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D1420" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Finanzas">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="appbar">
+  <div class="appbar-in">
+    <h1 id="tabTitle">Hoy</h1>
+    <button type="button" class="iconbtn" id="gear" aria-label="Ajustes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3.9a7.600 7.600 0 0 0-2.600-1.500L14 2.500h-4l-.500 2.500a7.600 7.600 0 0 0-2.600 1.500l-2.300-.900-2 3.400 2 1.500a7.600 7.600 0 0 0 0 3l-2 1.500 2 3.400 2.300-.900a7.600 7.600 0 0 0 2.600 1.500l.500 2.500h4l.500-2.500a7.600 7.600 0 0 0 2.600-1.500l2.300.900 2-3.400z"/></svg>
+    </button>
+  </div>
+  <div class="demo" id="demoBanner" hidden><span><strong>Ejemplo inventado.</strong> No son datos de nadie.</span><button type="button" id="demoOff">Borrar ejemplo</button></div>
+</header>
+
+<main id="view" aria-live="off"></main>
+
+<nav class="tabbar" aria-label="Secciones">
+  <button type="button" data-tab="hoy" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.500V12l3 2"/></svg><span>Hoy</span></button>
+  <button type="button" data-tab="gastos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.500h14v15l-2.300-1.500-2.300 1.500-2.400-1.500-2.300 1.500-2.300-1.500L5 19.500z"/><path d="M8.500 9h7M8.500 12.500h7"/></svg><span>Gastos</span></button>
+  <button type="button" data-tab="cierre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>Cierre</span></button>
+  <button type="button" data-tab="patrimonio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 8.500 8.500H12z"/><path d="M15 3.900A8.500 8.500 0 0 1 20.100 9H15z"/></svg><span>Patrimonio</span></button>
+  <button type="button" data-tab="vivienda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500 12 4.500l8 7"/><path d="M6.500 10v9.500h11V10M10 19.500v-5h4v5"/></svg><span>Vivienda</span></button>
+</nav>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" id="sheet"></div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<input type="file" id="importFile" accept="application/json,.json,text/plain" hidden>
+
+<script src="app.js"></script>
+</body>
+</html>

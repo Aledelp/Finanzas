@@ -1,0 +1,10 @@
+{
+  "appId": "app.finanzasplan.movil",
+  "appName": "Finanzas",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#F4F6FA",
+    "scheme": "Finanzas"
+  }
+}

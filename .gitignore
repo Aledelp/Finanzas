@@ -1,0 +1,14 @@
+node_modules/
+www/
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+ios/App/CapApp-SPM/.build/
+.DS_Store
+xcuserdata/
+*.xcuserstate
+build/
+# copias con datos personales: nunca al repositorio
+*copia*.json
+importar*.json
+*.csv
