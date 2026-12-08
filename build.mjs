@@ -30,6 +30,7 @@ await esbuild.build({
 });
 
 // service worker: guarda todos los archivos para usar la app sin conexión
+// (cache: 'reload' evita guardar copias antiguas que el navegador aún tenga en su caché HTTP)
 const files = [];
 const walk = d => readdirSync(d).forEach(f => { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : files.push(relative('www', p).split('\\').join('/')); });
 walk('www');
@@ -38,7 +39,7 @@ const version = hash.digest('hex').slice(0, 12);
 const assets = ['./', ...files.filter(f => f !== 'sw.js')];
 writeFileSync('www/sw.js', `const CACHE = 'finanzas-${version}';
 const ASSETS = ${JSON.stringify(assets)};
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
