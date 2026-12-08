@@ -87,7 +87,7 @@ export const valorSaldo = s => s.tipo === 'inversion' ? (+s.valor || 0) : (+s.sa
 export function totalBolsa(saldos, bolsaId) { return eur(vivos(saldos).filter(s => s.bolsa === bolsaId).reduce((a, s) => a + cent(valorSaldo(s)), 0)); }
 export function totalPatrimonio(saldos) { return eur(vivos(saldos).reduce((a, s) => a + cent(valorSaldo(s)), 0)); }
 export function totalesPorBolsa(st) { const o = {}; for (const b of vivos(st.bolsas)) o[b.id] = totalBolsa(st.saldos, b.id); return o; }
-export function nombreSaldo(st, id) { const s = (st.saldos || []).find(x => x.id === id); if (!s) return 'Cuenta sin definir'; return s.nombre + (s.entidad ? ' · ' + s.entidad : ''); }
+export function nombreSaldo(st, id) { const s = (st.saldos || []).find(x => x.id === id); if (!s) return 'Cuenta sin definir'; return s.nombre + (s.entidad ? ' (' + s.entidad + ')' : ''); }
 
 /** Gastos de un mes. filtro(mov) opcional. Devuelve { total, porCat } en euros. */
 export function gastosMes(st, ym, filtro) {

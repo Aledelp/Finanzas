@@ -6,7 +6,7 @@ App web instalable (PWA) para seguir el día a día de un plan de ahorro en pare
 - Se publica **vacía**. Incluye un ejemplo inventado, marcado como ejemplo, que se carga y se borra desde la propia app.
 - Los datos de cada uno entran con «Importar copia» (.json) o a mano en Ajustes. **Este repositorio no contiene datos personales**; no subas nunca una copia exportada (el `.gitignore` las excluye).
 - Pensada para iPhone: barra de pestañas inferior, zonas seguras, modo claro y oscuro, español y euros (1.234 €).
-- Diseño: un campo de color profundo abre cada pantalla, las cifras van en Archivo estrecha y cada bolsa tiene su color (jade, ocre, cielo, lila), todos con la misma luminosidad para que armonicen. La tipografía va incluida en la app, así que también se ve igual sin conexión.
+- Diseño: un archivador de papel. Cinco colores planos, uno por sección (Hoy amarillo, Gastos coral, Cierre magenta, Patrimonio violeta, Vivienda azul), tinta negra sobre papel blanco, bordes rectos y cifras en Fraunces. Las bolsas son carpetas con pestaña. Las dos tipografías (Fraunces y Archivo) van incluidas en la app, así que se ve igual sin conexión.
 
 ## Pantallas
 

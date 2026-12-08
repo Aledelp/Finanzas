@@ -78,7 +78,7 @@ const kIdx = id => { const i = st.categorias.findIndex(c => c.id === id); return
 const icoCat = id => `<span class="ico k${kIdx(id)}">${svg(ICONOS[cat(id).icono] || ICONOS.punto)}</span>`;
 const saldo = id => st.saldos.find(s => s.id === id && !s.del);
 const bolsa = id => st.bolsas.find(b => b.id === id && !b.del) || { id: '', nombre: 'Sin bolsa', color: 'grey', objetivo: 0 };
-const COLOR = { teal: 'teal', amber: 'amber', blue: 'blue', violet: 'violet', grey: 'grey' };
+const COLOR = { teal: 'teal', amber: 'amber', blue: 'blue', violet: 'violet', lila: 'lila', grey: 'grey' };
 const col = b => COLOR[b.color] || 'grey';
 const persona = uso => uso === 'comun' ? 'Común' : uso === 'p1' ? st.ajustes.personas[0] : uso === 'p2' ? st.ajustes.personas[1] : '';
 const cuentasDia = () => vivos(st.saldos).filter(s => s.uso).sort((a, b) => ['comun', 'p1', 'p2'].indexOf(a.uso) - ['comun', 'p1', 'p2'].indexOf(b.uso));
@@ -131,7 +131,8 @@ function vHoy() {
     <div class="pace-cap"><span>de ${fmt(pres)} de presupuesto</span><span>${queda < 0 ? 'presupuesto superado' : ritmo >= 0 ? fmt(ritmo, { dec: false }) + ' por debajo del ritmo' : fmt(-ritmo, { dec: false }) + ' por encima del ritmo'}</span></div>
     <div class="stats"><div><b>${fmt(Math.abs(queda))}</b><span>${queda < 0 ? 'de más' : 'quedan'}</span></div><div><b>${fmt(Math.max(0, queda) / dias, { dec: false })}</b><span>al día</span></div><div><b>${dias}</b><span>${dias === 1 ? 'día de mes' : 'días de mes'}</span></div></div>`;
   else hero += `<p class="sub">Sin presupuesto definido. Ponlo en Gastos, en Presupuesto.</p>`;
-  let h = `<button type="button" class="cta" data-act="gasto">${I.mas}Apuntar gasto</button>`;
+  hero += `<button type="button" class="cta" data-act="gasto">${I.mas}Apuntar gasto</button>`;
+  let h = '';
   if (R.estaVacio(st) && !st.ejemplo) h += `<section class="card"><h2>Empieza aquí</h2><p class="muted small">La app está vacía y todo se guarda solo en este móvil. Carga tu copia con los datos de tu plan o mira un ejemplo inventado.</p><div class="row-btns"><button type="button" class="btn primary" data-act="importar">Importar copia</button><button type="button" class="btn" data-act="ejemplo">Ver un ejemplo</button></div></section>`;
   if (pasadas.length) h += `<div class="note warn"><div>${pasadas.map(c => `<b>${esc(c.nombre)}</b> se ha pasado ${fmt((g.porCat[c.id] || 0) - c.presupuesto)}`).join('<br>')}</div></div>`;
   if (cierrePend) h += `<div class="note hold"><div><b>Cierre de ${esc(R.monthLabel(prev))} pendiente.</b> Reparte lo que sobró.</div><button type="button" class="btn" data-act="irCierre" data-mes="${prev}">Hacer el cierre</button></div>`;
@@ -176,7 +177,7 @@ function sheetGasto(id) {
     ui.ultCat = d.cat; guardar(); cerrar(); render();
     toast((m ? 'Guardado: ' : 'Apuntado: ') + fmt(datos.importe) + ' en ' + cat(d.cat).nombre);
   }, a => { if (a === 'borrar') { m.del = true; tocar(m); guardar(); cerrar(); render(); toast('Gasto borrado.'); } });
-  const inp = $('#sheet [name=importe]'); const ancho = () => { inp.style.width = Math.max(1, inp.value.length) * 0.56 + 'em'; }; inp.addEventListener('input', ancho); ancho();
+  const inp = $('#sheet [name=importe]'); const ancho = () => { inp.style.width = Math.max(1, inp.value.length) * 0.62 + 'em'; }; inp.addEventListener('input', ancho); ancho();
 }
 
 /* ================= GASTOS ================= */
@@ -352,8 +353,9 @@ function grafico(real, plan) {
   for (let i = 0; i <= 2; i++) { const v = lo + (hi - lo) * i / 2; h += `<line class="g" x1="${L}" x2="${W - Rr + 6}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text x="${W}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end">${esc(R.fmtCorto(v))}</text>`; }
   const mid = R.addMonths(x0, Math.round(n / 2));
   h += `<text x="${L}" y="${H - 6}">${esc(R.monthLabel(x0, true))}</text>${n > 3 ? `<text x="${X(mid).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(R.monthLabel(mid, true))}</text>` : ''}<text x="${W - Rr}" y="${H - 6}" text-anchor="end">${esc(R.monthLabel(x1, true))}</text>`;
+  if (real.length > 1) h += `<path class="area" d="${path(real)} L${X(real[real.length - 1].ym).toFixed(1)} ${H - B} L${X(real[0].ym).toFixed(1)} ${H - B} Z"/>`;
   if (plan.length > 1) h += `<path class="plan" d="${path(plan)}"/>`;
-  if (real.length > 1) h += `<path class="area" d="${path(real)} L${X(real[real.length - 1].ym).toFixed(1)} ${H - B} L${X(real[0].ym).toFixed(1)} ${H - B} Z"/><path class="real" d="${path(real)}"/>`;
+  if (real.length > 1) h += `<path class="real" d="${path(real)}"/>`;
   const u = real[real.length - 1];
   if (u) h += `<circle cx="${X(u.ym).toFixed(1)}" cy="${Y(u.v).toFixed(1)}" r="5"/>`;
   return h + '</svg>';
@@ -367,7 +369,7 @@ function vPatrimonio() {
   const potes = bolsas.filter(b => b.id !== 'libre');
   let h = `<section class="tiles">${potes.map((b, i) => {
     const v = por[b.id] || 0; const falta = b.objetivo - v;
-    return `<div class="tile c-${col(b)}${potes.length % 2 && i === potes.length - 1 ? ' wide' : ''}"><span class="n">${esc(b.nombre)}</span><b class="a">${eurS(v, { dec: false })}</b>${b.objetivo > 0 ? `<div class="tbar"><i style="width:${pct(v, b.objetivo).toFixed(1)}%"></i></div><span class="g">${falta > 0.004 ? `Faltan ${fmt(falta, { dec: false })} de ${fmt(b.objetivo)}` : `Objetivo de ${fmt(b.objetivo)} cubierto`}</span>` : '<span class="g">Sin objetivo</span>'}</div>`;
+    return `<div class="tile c-${col(b)}${potes.length % 2 && i === potes.length - 1 ? ' wide' : ''}"><span class="n">${esc(b.nombre)}</span><b class="a${fmt(v, { dec: false }).length > 9 ? ' long' : ''}">${eurS(v, { dec: false })}</b>${b.objetivo > 0 ? `<div class="tbar"><i style="width:${pct(v, b.objetivo).toFixed(1)}%"></i></div><span class="g">${falta > 0.004 ? `Faltan ${fmt(falta, { dec: false })} de ${fmt(b.objetivo)}` : `Objetivo de ${fmt(b.objetivo)} cubierto`}</span>` : '<span class="g">Sin objetivo</span>'}</div>`;
   }).join('')}${libre > 0 ? `<div class="tile wide open"><span class="n">Sin asignar</span><b class="a">${eurS(libre, { dec: false })}</b><span class="g">Todavía no pertenece a ninguna bolsa.</span>${ini && ini.transferencias.length ? '' : '<button type="button" class="btn primary" data-act="iniProponer">Proponer reparto</button>'}</div>` : ''}</section>`;
   if (ini && ini.transferencias.length) {
     const hechas = ini.transferencias.filter(t => t.hecha).length;
@@ -457,7 +459,7 @@ function vVivienda() {
       <div class="seg" role="group" aria-label="Financiación"><button type="button" data-act="vhip" data-k="80" aria-pressed="${ui.viv.hip === 80}">Hipoteca del 80 %</button><button type="button" data-act="vhip" data-k="100" aria-pressed="${ui.viv.hip === 100}">Hipoteca del 100 %</button></div>
       <div class="grid2"><div class="box"><small>Vivienda</small><strong>${fmt(d.e.precio, { dec: false })}</strong><small>${ui.viv.hip === 100 ? 'sin entrada' : 'entrada del 20 %'}, gastos del ${fmtPct(d.e.gastosPct)}</small></div><div class="box"><small>Entrada y gastos</small><strong>${fmt(d.need, { dec: false })}</strong><small>en euros de ${esc(d.anioBase)}</small></div></div>
       ${Math.abs(d.hoyNominal - d.llevamos) >= 1 ? `<p class="small muted">La reserva de hoy, ${fmt(d.hoyNominal, { dec: false })}, equivale a ${fmt(d.llevamos, { dec: false })} en euros de ${esc(d.anioBase)}.</p>` : ''}</section>
-    <section class="card"><label class="field-l"><span style="display:flex;justify-content:space-between;align-items:baseline"><span>¿Y si compramos en…?</span><b id="vAnio" class="amt" style="color:var(--ink);font-size:1.5rem">${anio + ui.viv.anios}</b></span><input type="range" min="1" max="12" step="1" value="${ui.viv.anios}" data-inp="vanios" aria-label="Años hasta la compra"></label>
+    <section class="card"><label class="field-l"><span style="display:flex;justify-content:space-between;align-items:baseline"><span>¿Y si compramos en…?</span><b id="vAnio" style="font:800 1.6rem/1 var(--display)">${anio + ui.viv.anios}</b></span><input type="range" min="1" max="12" step="1" value="${ui.viv.anios}" data-inp="vanios" aria-label="Años hasta la compra"></label>
       <div id="vivRes" style="display:grid;gap:14px">${resVivienda()}</div></section>
     <section class="card"><h2>Todos los escenarios, hoy</h2><div>${aj.escenarios.map(x => { const n80 = R.necesidadVivienda(x, 80); const n100 = R.necesidadVivienda(x, 100); const f = n => n - d.llevamos <= 0 ? '<span class="pos">cubierto</span>' : 'faltan ' + fmt(n - d.llevamos, { dec: false }); return `<div class="kv"><span>${esc(x.nombre)}<small>Al 80 %: ${fmt(n80, { dec: false })}, ${f(n80)}</small><small>Al 100 %: ${fmt(n100, { dec: false })}, ${f(n100)}</small></span><b>${fmtPct(pct(d.llevamos, n80), 0)}</b></div>`; }).join('')}</div></section>
     <details><summary>Qué supone este cálculo</summary><div>Importes en euros de ${esc(d.anioBase)}, descontando una inflación del ${fmtPct(aj.inflacion)} anual. Se supone que la vivienda sube al mismo ritmo, así que su precio real no cambia. Cada bolsa crece a la rentabilidad fijada en Ajustes y parte de vuestros saldos de hoy. No incluye impuestos sobre ganancias, reformas, mudanza ni la aprobación de la hipoteca. Financiar el 100 % no está garantizado: depende de ayudas, banco, tasación e ingresos. Es una hoja de ruta, no una predicción.</div></details>`;
@@ -471,7 +473,7 @@ function resVivienda() {
   if (e.previa) fases.push(`${esc(e.previa.nombre)} durante ${e.previa.meses} meses, ${fmt(e.previa.ahorro)} al mes`);
   fases.push(`después ${esc(e.nombre)}, ${fmt(e.ahorro)} al mes`);
   return `<div class="grid2"><div class="box"><small>Reserva de vivienda</small><strong>${fmt(d.reserva, { dec: false })}</strong></div><div class="box"><small>Patrimonio total</small><strong>${fmt(d.total, { dec: false })}</strong></div></div>
-    <div class="track c-amber" style="height:10px"><div class="fill" style="width:${pct(d.reserva, d.need).toFixed(1)}%"></div></div>
+    <div class="track c-amber"><div class="fill" style="width:${pct(d.reserva, d.need).toFixed(1)}%"></div></div>
     <div class="note ${enPrevia ? '' : dif >= 0 ? 'ok' : 'hold'}"><div>${enPrevia ? `En esa fecha el escenario os sitúa todavía en «${esc(e.previa.nombre)}». Elige un año posterior para valorar la compra.` : dif >= 0 ? `<b>La reserva cubriría la entrada y los gastos</b>, con un margen de ${fmt(dif, { dec: false })}.` : `<b>Aún faltarían ${fmt(-dif, { dec: false })}</b> de reserva, sin tocar emergencia ni bolsa.`}</div></div>
     <p class="small muted">En euros de ${esc(d.anioBase)}. Ahorro supuesto: ${fases.join('; ')}. De ese ahorro, el ${fmtPct(aj.pctVivienda, 0)} va a vivienda.</p>`;
 }
@@ -607,7 +609,7 @@ const ACC = {
   vesc: d => { ui.viv.esc = d.id; render(); }, vhip: d => { ui.viv.hip = +d.k; render(); },
   destAdd: () => { st.ajustes.destinos.bolsa.push({ saldoId: '', pct: st.ajustes.destinos.bolsa.length ? 0 : 100 }); tocarAj(); guardar(); render(); },
   destDel: d => { st.ajustes.destinos.bolsa.splice(+d.i, 1); tocarAj(); guardar(); render(); },
-  bolsaAdd: () => abrir('Nueva bolsa', `<form novalidate>${campo('Nombre', '<input type="text" name="nombre" maxlength="40" data-autofocus>')}${campo('Color', `<select name="color">${opciones([{ id: 'violet', txt: 'Lila' }, { id: 'blue', txt: 'Cielo' }, { id: 'teal', txt: 'Jade' }, { id: 'amber', txt: 'Ocre' }, { id: 'grey', txt: 'Niebla' }], 'violet')}</select>`)}<button type="submit" class="btn primary block">Crear</button></form>`, d => { const n = (d.nombre || '').trim(); if (!n) { toast('Ponle un nombre.'); return; } st.bolsas.splice(Math.max(0, st.bolsas.findIndex(b => b.id === 'libre')), 0, tocar({ id: 'b-' + uid(), nombre: n, objetivo: 0, rent: 0, color: d.color })); guardar(); cerrar(); render(); }),
+  bolsaAdd: () => abrir('Nueva bolsa', `<form novalidate>${campo('Nombre', '<input type="text" name="nombre" maxlength="40" data-autofocus>')}${campo('Color', `<select name="color">${opciones([{ id: 'lila', txt: 'Violeta' }, { id: 'violet', txt: 'Coral' }, { id: 'blue', txt: 'Magenta' }, { id: 'amber', txt: 'Azul' }, { id: 'teal', txt: 'Amarillo' }, { id: 'grey', txt: 'Gris' }], 'lila')}</select>`)}<button type="submit" class="btn primary block">Crear</button></form>`, d => { const n = (d.nombre || '').trim(); if (!n) { toast('Ponle un nombre.'); return; } st.bolsas.splice(Math.max(0, st.bolsas.findIndex(b => b.id === 'libre')), 0, tocar({ id: 'b-' + uid(), nombre: n, objetivo: 0, rent: 0, color: d.color })); guardar(); cerrar(); render(); }),
   exportar: () => compartir(JSON.stringify(R.exportar(st), null, 1), 'finanzas-copia-' + hoy() + '.json', 'application/json', 'Copia de Finanzas'),
   csv: () => compartir(R.movimientosCSV(st), 'finanzas-movimientos-' + hoy() + '.csv', 'text/csv', 'Movimientos de Finanzas'),
   importar: () => $('#importFile').click(),
@@ -640,7 +642,7 @@ function render() {
   $('#tabTitle').textContent = TITULOS[ui.tab];
   $('#demoBanner').hidden = !st.ejemplo;
   $('#gear').setAttribute('aria-pressed', ui.tab === 'ajustes');
-  $('#field').classList.toggle('has-cta', ui.tab === 'hoy');
+  $('#field').className = 'field t-' + ui.tab;
   document.querySelectorAll('.tabbar [data-tab]').forEach(b => { if (b.dataset.tab === ui.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $('#hero').innerHTML = v.hero; $('#view').innerHTML = v.body;
 }
