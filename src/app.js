@@ -121,7 +121,7 @@ function vHoy() {
   const dim = R.daysInMonth(ym); const dia = +hoy().slice(8, 10);
   const queda = pres - g.total; const dias = dim - dia + 1; const ritmo = pres * dia / dim - g.total;
   const pasadas = vivos(st.categorias).filter(c => c.presupuesto > 0 && (g.porCat[c.id] || 0) > c.presupuesto);
-  const ult = vivos(st.movimientos).filter(m => R.monthOf(m.fecha) === ym).sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : (b.mod || 0) - (a.mod || 0)).slice(0, 5);
+  const ult = vivos(st.movimientos).filter(m => m.tipo !== 'entrada' && R.monthOf(m.fecha) === ym).sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : (b.mod || 0) - (a.mod || 0)).slice(0, 5);
   const prev = R.addMonths(ym, -1);
   const cierrePend = !st.cierres.some(c => c.id === prev && !c.del) && vivos(st.movimientos).some(m => R.monthOf(m.fecha) === prev);
   const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -136,6 +136,7 @@ function vHoy() {
   if (R.estaVacio(st) && !st.ejemplo) h += `<section class="card"><h2>Empieza aquí</h2><p class="muted small">La app está vacía y todo se guarda solo en este móvil. Carga tu copia con los datos de tu plan o mira un ejemplo inventado.</p><div class="row-btns"><button type="button" class="btn primary" data-act="importar">Importar copia</button><button type="button" class="btn" data-act="ejemplo">Ver un ejemplo</button></div></section>`;
   if (pasadas.length) h += `<div class="note warn"><div>${pasadas.map(c => `<b>${esc(c.nombre)}</b> se ha pasado ${fmt((g.porCat[c.id] || 0) - c.presupuesto)}`).join('<br>')}</div></div>`;
   if (cierrePend) h += `<div class="note hold"><div><b>Cierre de ${esc(R.monthLabel(prev))} pendiente.</b> Reparte lo que sobró.</div><button type="button" class="btn" data-act="irCierre" data-mes="${prev}">Hacer el cierre</button></div>`;
+  h += notaMes(ym, false);
   h += `<section class="card"><div class="card-head"><h2>Por categoría</h2><button type="button" class="link" data-act="irGastos" data-seg="pres">Presupuesto</button></div><div class="list">${filasCategorias(g, false)}</div></section>`;
   h += `<section class="card"><div class="card-head"><h2>Últimos gastos</h2><button type="button" class="link" data-act="irGastos" data-seg="mov">Ver todos</button></div>${ult.length ? `<div class="list">${ult.map(filaMov).join('')}</div>` : '<p class="empty">Aún no hay gastos este mes.</p>'}</section>`;
   if (!native && !standalone && !ui.installVisto) h += `<section class="card quiet"><h2>Instálala en el iPhone</h2><p class="muted small">En Safari, botón <b>Compartir</b> y luego <b>Añadir a pantalla de inicio</b>. Se abre como una app y funciona sin conexión.</p><button type="button" class="link" data-act="installOk" style="justify-self:start">Entendido</button></section>`;
@@ -151,32 +152,44 @@ function filasCategorias(g, editable) {
     return editable ? `<button type="button" class="catrow" data-act="cat" data-id="${esc(c.id)}">${cuerpo}</button>` : `<div class="catrow">${cuerpo}</div>`;
   }).join('');
 }
+/** Nota libre del mes: sirve, por ejemplo, para recordar qué fechas cubren los datos apuntados. */
+function notaMes(ym, editable) {
+  const t = (st.ajustes.notasMes || {})[ym];
+  if (!t) return editable ? `<button type="button" class="link" data-act="notaMes" style="justify-self:start">Añadir una nota a este mes</button>` : '';
+  return `<div class="note"><div><b>Nota de ${esc(R.monthLabel(ym))}.</b> ${esc(t)}</div>${editable ? '<button type="button" class="link" data-act="notaMes">Editar nota</button>' : ''}</div>`;
+}
 function filaMov(m) {
   const c = cat(m.cat); const s = saldo(m.cuenta); const uso = s ? s.uso : '';
+  if (m.tipo === 'entrada') return `<button type="button" class="item" data-act="gasto" data-id="${esc(m.id)}"><span class="ico in">${I.mas}</span><span class="body"><span class="t">${esc(m.nota || 'Entrada')}</span><span class="s">Entrada de dinero</span></span>
+    <span class="v">+${fmt(m.importe)}<small><span class="tag ${uso === 'comun' ? '' : esc(uso)}">${esc(persona(uso) || 'Sin cuenta')}</span></small></span></button>`;
   return `<button type="button" class="item" data-act="gasto" data-id="${esc(m.id)}">${icoCat(m.cat)}<span class="body"><span class="t">${esc(m.nota || c.nombre)}</span><span class="s">${esc(c.nombre)}${m.fijo ? ', fijo' : ''}</span></span>
     <span class="v">${fmt(m.importe)}<small><span class="tag ${uso === 'comun' ? '' : esc(uso)}">${esc(persona(uso) || 'Sin cuenta')}</span></small></span></button>`;
 }
-function sheetGasto(id) {
+function sheetGasto(id, tipo) {
   const m = id ? st.movimientos.find(x => x.id === id) : null;
+  const ent = m ? m.tipo === 'entrada' : tipo === 'entrada';
   const cats = vivos(st.categorias); const ctas = cuentasDia();
   if (!cats.length || !ctas.length) { toast('Añade antes una categoría y una cuenta del día a día.'); return; }
   const selCat = m ? m.cat : (cats.find(c => c.id === ui.ultCat) || cats[0]).id;
   const selCta = m ? m.cuenta : ctas[0].id;
-  abrir(m ? 'Editar gasto' : 'Apuntar gasto', `<form novalidate>
+  abrir(ent ? (m ? 'Editar entrada' : 'Apuntar entrada') : (m ? 'Editar gasto' : 'Apuntar gasto'), `<form novalidate>
     <label class="amount"><input name="importe" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Importe en euros" value="${m ? numIn(m.importe) : ''}" data-autofocus><span>€</span></label>
-    <div class="chips" role="radiogroup" aria-label="Categoría">${cats.map(c => `<label class="chip k${kIdx(c.id)}"><input type="radio" name="cat" value="${esc(c.id)}"${c.id === selCat ? ' checked' : ''}>${svg(ICONOS[c.icono] || ICONOS.punto)}<span>${esc(c.nombre)}</span></label>`).join('')}</div>
+    ${ent ? '<p class="muted small">Dinero que entra: un cobro, una devolución o una transferencia recibida. Se apunta aparte y no resta de los gastos.</p>' : ''}
+    <div class="chips" role="radiogroup" aria-label="Categoría"${ent ? ' hidden' : ''}>${cats.map(c => `<label class="chip k${kIdx(c.id)}"><input type="radio" name="cat" value="${esc(c.id)}"${c.id === selCat ? ' checked' : ''}>${svg(ICONOS[c.icono] || ICONOS.punto)}<span>${esc(c.nombre)}</span></label>`).join('')}</div>
     <div class="seg" role="radiogroup" aria-label="Cuenta">${ctas.map(s => `<label><input type="radio" name="cuenta" value="${esc(s.id)}"${s.id === selCta ? ' checked' : ''}>${esc(persona(s.uso))}</label>`).join('')}</div>
     <div class="grid2">${campo('Nota', `<input type="text" name="nota" maxlength="140" placeholder="Opcional" value="${esc(m ? m.nota : '')}">`)}${campo('Fecha', `<input type="date" name="fecha" value="${esc(m ? m.fecha : hoy())}" max="${R.addMonths(mesHoy(), 1)}-28">`)}</div>
-    <button type="submit" class="btn primary block">Guardar</button>${m ? '<button type="button" class="btn danger block" data-sact="borrar">Borrar gasto</button>' : ''}</form>`,
+    <button type="submit" class="btn primary block">Guardar</button>${m ? `<button type="button" class="btn danger block" data-sact="borrar">${ent ? 'Borrar entrada' : 'Borrar gasto'}</button>` : ''}</form>`,
   d => {
     const imp = parseNum(d.importe);
     if (imp == null || imp === 0) { toast('Escribe el importe.'); return; }
     const fecha = /^\d{4}-\d{2}-\d{2}$/.test(d.fecha) ? d.fecha : hoy();
-    const datos = { fecha, importe: Math.round(imp * 100) / 100, cat: d.cat, cuenta: d.cuenta, nota: (d.nota || '').trim() };
+    const datos = { fecha, importe: Math.round((ent ? Math.abs(imp) : imp) * 100) / 100, cat: ent ? '' : d.cat, cuenta: d.cuenta, nota: (d.nota || '').trim() };
+    if (ent) datos.tipo = 'entrada';
     if (m) { Object.assign(m, datos); tocar(m); } else st.movimientos.push(tocar({ id: uid(), ...datos }));
-    ui.ultCat = d.cat; guardar(); cerrar(); render();
-    toast((m ? 'Guardado: ' : 'Apuntado: ') + fmt(datos.importe) + ' en ' + cat(d.cat).nombre);
-  }, a => { if (a === 'borrar') { m.del = true; tocar(m); guardar(); cerrar(); render(); toast('Gasto borrado.'); } });
+    if (!ent) ui.ultCat = d.cat;
+    guardar(); cerrar(); render();
+    toast(ent ? 'Entrada apuntada: +' + fmt(datos.importe) : (m ? 'Guardado: ' : 'Apuntado: ') + fmt(datos.importe) + ' en ' + cat(d.cat).nombre);
+  }, a => { if (a === 'borrar') { m.del = true; tocar(m); guardar(); cerrar(); render(); toast(ent ? 'Entrada borrada.' : 'Gasto borrado.'); } });
   const inp = $('#sheet [name=importe]'); const ancho = () => { inp.style.width = Math.max(1, inp.value.length) * 0.62 + 'em'; }; inp.addEventListener('input', ancho); ancho();
 }
 
@@ -186,16 +199,20 @@ function vGastos() {
   const todo = R.gastosMes(st, ym);
   const hero = navMes(ym, 'mes') + `<p class="lead">Gastado entre todas las cuentas</p>${big(todo.total)}
     <div class="seg" role="group" aria-label="Vista">${[['mov', 'Movimientos'], ['pres', 'Presupuesto'], ['fijos', 'Fijos']].map(([k, t]) => `<button type="button" data-act="gseg" data-k="${k}" aria-pressed="${seg === k}">${t}</button>`).join('')}</div>`;
-  let h = '';
+  let h = notaMes(ym, true);
   if (seg === 'mov') {
     const ctas = cuentasDia();
-    const lista = vivos(st.movimientos).filter(m => R.monthOf(m.fecha) === ym && (!ui.gcuenta || m.cuenta === ui.gcuenta)).sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : (b.mod || 0) - (a.mod || 0));
+    const orden = (a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : (b.mod || 0) - (a.mod || 0);
+    const ent = R.entradasMes(st, ym, m => !ui.gcuenta || m.cuenta === ui.gcuenta); ent.lista.sort(orden);
+    const lista = vivos(st.movimientos).filter(m => m.tipo !== 'entrada' && R.monthOf(m.fecha) === ym && (!ui.gcuenta || m.cuenta === ui.gcuenta)).sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : (b.mod || 0) - (a.mod || 0));
     const total = lista.reduce((a, m) => a + R.cent(m.importe), 0) / 100;
     h += `<div class="chips"><button type="button" class="chip" data-act="gcuenta" data-id="" aria-pressed="${!ui.gcuenta}">Todas</button>${ctas.map(s => `<button type="button" class="chip" data-act="gcuenta" data-id="${esc(s.id)}" aria-pressed="${ui.gcuenta === s.id}">${esc(persona(s.uso))}</button>`).join('')}</div>`;
-    h += `<section class="card"><div class="card-head"><h2>${lista.length} ${lista.length === 1 ? 'movimiento' : 'movimientos'}</h2><b class="amt">${fmt(total)}</b></div>`;
+    h += `<section class="card"><div class="card-head"><h2>${lista.length} ${lista.length === 1 ? 'gasto' : 'gastos'}</h2><b class="amt">${fmt(total)}</b></div>`;
     if (!lista.length) h += '<p class="empty">No hay gastos en este mes.</p>';
     else { let dia = ''; h += '<div>'; for (const m of lista) { if (m.fecha !== dia) { dia = m.fecha; const td = lista.filter(x => x.fecha === dia).reduce((a, x) => a + R.cent(x.importe), 0) / 100; h += `<div class="daylabel"><span>${esc(R.dayLabel(dia))}</span><span class="num">${fmt(td)}</span></div>`; } h += filaMov(m); } h += '</div>'; }
-    h += `</section><button type="button" class="btn primary block" data-act="gasto">${I.mas}Apuntar gasto</button>`;
+    h += '</section>';
+    if (ent.lista.length) h += `<section class="card"><div class="card-head"><h2>${ent.lista.length} ${ent.lista.length === 1 ? 'entrada' : 'entradas'}</h2><b class="amt">+${fmt(ent.total)}</b></div><div class="list">${ent.lista.map(filaMov).join('')}</div><p class="muted small">Las entradas se apuntan aparte: no restan de los gastos ni cuentan en el presupuesto.</p></section>`;
+    h += `<div class="row-btns"><button type="button" class="btn primary" data-act="gasto">${I.mas}Apuntar gasto</button><button type="button" class="btn" data-act="entrada">${I.mas}Apuntar entrada</button></div>`;
   } else if (seg === 'pres') {
     const g = R.gastosMes(st, ym, R.esComun(st)); const pres = R.presupuestoMes(st);
     const sumaCat = vivos(st.categorias).reduce((a, c) => a + R.cent(c.presupuesto), 0) / 100;
@@ -592,7 +609,8 @@ $('#importFile').addEventListener('change', e => {
 /* ---------- acciones ---------- */
 function irA(tab) { ui.tab = tab; render(); window.scrollTo(0, 0); }
 const ACC = {
-  gasto: d => sheetGasto(d.id), cat: d => sheetCat(d.id), fijo: d => sheetFijo(d.id), saldo: d => sheetSaldo(d.id), valor: d => sheetValor(d.id), saldoDia: d => sheetSaldoDia(d.id), mover: () => sheetMover(), esc: d => sheetEsc(d.id),
+  gasto: d => sheetGasto(d.id), entrada: () => sheetGasto(null, 'entrada'), cat: d => sheetCat(d.id),
+  notaMes: () => { const ym = ui.mes; abrir('Nota de ' + R.monthLabel(ym), `<form novalidate>${campo('Nota', `<textarea name="t" rows="4" maxlength="300" placeholder="Por ejemplo, qué fechas cubren los datos apuntados" data-autofocus>${esc((st.ajustes.notasMes || {})[ym] || '')}</textarea>`)}<button type="submit" class="btn primary block">Guardar</button></form>`, d => { const t = (d.t || '').trim(); st.ajustes.notasMes = { ...(st.ajustes.notasMes || {}) }; if (t) st.ajustes.notasMes[ym] = t.slice(0, 300); else delete st.ajustes.notasMes[ym]; tocarAj(); guardar(); cerrar(); render(); }); }, fijo: d => sheetFijo(d.id), saldo: d => sheetSaldo(d.id), valor: d => sheetValor(d.id), saldoDia: d => sheetSaldoDia(d.id), mover: () => sheetMover(), esc: d => sheetEsc(d.id),
   irGastos: d => { ui.gseg = d.seg || 'mov'; ui.mes = mesHoy(); irA('gastos'); }, irCierre: d => { ui.cierreMes = d.mes || mesHoy(); irA('cierre'); }, irAjustes: () => irA('ajustes'),
   installOk: () => { ui.installVisto = true; pset(KEY_INSTALL, '1').catch(() => {}); render(); },
   mes: d => { const n = R.addMonths(ui.mes, +d.d); if (n <= mesHoy()) { ui.mes = n; render(); } },

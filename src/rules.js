@@ -58,6 +58,7 @@ export function estadoInicial() {
       etapa: { nombre: 'Etapa actual', fin: '', ahorro: 0 },
       escenarios: [], escenarioBase: '',
       plan: { inicio: '', inicial: {} },             // punto de partida de la proyección
+      notasMes: {},                                  // nota libre por mes (p. ej. qué fechas cubren los datos)
     },
     bolsas: [
       { id: 'emergencia', nombre: 'Emergencia', objetivo: 0, rent: 0, color: 'teal', mod: 0 },
@@ -93,11 +94,16 @@ export function nombreSaldo(st, id) { const s = (st.saldos || []).find(x => x.id
 export function gastosMes(st, ym, filtro) {
   let total = 0; const porCat = {};
   for (const m of vivos(st.movimientos)) {
-    if (monthOf(m.fecha) !== ym || (filtro && !filtro(m))) continue;
+    if (m.tipo === 'entrada' || monthOf(m.fecha) !== ym || (filtro && !filtro(m))) continue;
     const c = cent(m.importe); total += c; porCat[m.cat] = (porCat[m.cat] || 0) + c;
   }
   for (const k in porCat) porCat[k] = eur(porCat[k]);
   return { total: eur(total), porCat };
+}
+/** Entradas de dinero de un mes (cobros, devoluciones, transferencias recibidas). Se apuntan aparte: no restan de los gastos ni cuentan en el presupuesto. */
+export function entradasMes(st, ym, filtro) {
+  const lista = vivos(st.movimientos).filter(m => m.tipo === 'entrada' && monthOf(m.fecha) === ym && (!filtro || filtro(m)));
+  return { total: eur(lista.reduce((a, m) => a + cent(m.importe), 0)), lista };
 }
 export function usoDeCuenta(st, saldoId) { const s = (st.saldos || []).find(x => x.id === saldoId); return s ? s.uso || '' : ''; }
 export const esComun = st => m => usoDeCuenta(st, m.cuenta) === 'comun';
@@ -310,6 +316,7 @@ export function sanear(o) {
     })) : [],
     escenarioBase: txt(a.escenarioBase),
     plan: { inicio: esMes((a.plan || {}).inicio) ? a.plan.inicio : '', inicial: Object.fromEntries(Object.entries((a.plan || {}).inicial || {}).slice(0, 20).map(([k, v]) => [txt(k), Math.max(0, num(v))])) },
+    notasMes: Object.fromEntries(Object.entries(a.notasMes || {}).filter(([k, v]) => esMes(k) && typeof v === 'string' && v.trim()).slice(0, 120).map(([k, v]) => [k, v.trim().slice(0, 300)])),
   };
   const lista = (c, f) => (Array.isArray(o[c]) ? o[c] : []).filter(x => x && typeof x.id === 'string' && x.id).map(x => ({ ...f(x), id: txt(x.id), mod: num(x.mod), ...(x.del ? { del: true } : {}) }));
   st.bolsas = lista('bolsas', b => ({ nombre: txt(b.nombre, 40), objetivo: Math.max(0, num(b.objetivo)), rent: clamp(b.rent, -50, 50), color: txt(b.color, 12) || 'grey' }));
@@ -317,7 +324,7 @@ export function sanear(o) {
   st.saldos = lista('saldos', s => ({ nombre: txt(s.nombre, 40), entidad: txt(s.entidad, 40), bolsa: txt(s.bolsa), tipo: s.tipo === 'inversion' ? 'inversion' : 'efectivo', uso: ['comun', 'p1', 'p2'].includes(s.uso) ? s.uso : '', colchon: Math.max(0, num(s.colchon)), saldo: num(s.saldo), aportado: num(s.aportado), valor: num(s.valor) }));
   const icoBase = Object.fromEntries(ini.categorias.map(c => [c.id, c.icono]));
   st.categorias = lista('categorias', c => ({ nombre: txt(c.nombre, 30), icono: txt(c.icono, 12) || icoBase[c.id] || 'punto', presupuesto: Math.max(0, num(c.presupuesto)) }));
-  st.movimientos = lista('movimientos', m => ({ fecha: /^\d{4}-\d{2}-\d{2}$/.test(m.fecha) ? m.fecha : todayStr(), importe: num(m.importe), cat: txt(m.cat), cuenta: txt(m.cuenta), nota: txt(m.nota, 140), ...(m.fijo ? { fijo: txt(m.fijo) } : {}) }));
+  st.movimientos = lista('movimientos', m => ({ fecha: /^\d{4}-\d{2}-\d{2}$/.test(m.fecha) ? m.fecha : todayStr(), importe: num(m.importe), cat: txt(m.cat), cuenta: txt(m.cuenta), nota: txt(m.nota, 140), ...(m.fijo ? { fijo: txt(m.fijo) } : {}), ...(m.tipo === 'entrada' ? { tipo: 'entrada' } : {}) }));
   st.fijos = lista('fijos', f => ({ nombre: txt(f.nombre, 40), importe: Math.max(0, num(f.importe)), cat: txt(f.cat), cuenta: txt(f.cuenta), dia: Math.round(clamp(f.dia || 1, 1, 31)), desde: esMes(f.desde) ? f.desde : monthOf(todayStr()), activo: f.activo !== false }));
   st.cierres = lista('cierres', c => ({ modo: txt(c.modo, 12), sobrante: num(c.sobrante), reparto: c.reparto && typeof c.reparto === 'object' ? { emergencia: num(c.reparto.emergencia), vivienda: num(c.reparto.vivienda), bolsaTotal: num(c.reparto.bolsaTotal) } : null,
     transferencias: (Array.isArray(c.transferencias) ? c.transferencias : []).slice(0, 40).map(t => ({ id: txt(t.id), de: txt(t.de), a: txt(t.a), importe: num(t.importe), concepto: txt(t.concepto, 60), tipo: txt(t.tipo, 12), hecha: !!t.hecha })) }));
@@ -347,6 +354,6 @@ export function movimientosCSV(st) {
   const cat = Object.fromEntries((st.categorias || []).map(c => [c.id, c.nombre]));
   const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
   const filas = vivos(st.movimientos).slice().sort((a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0)
-    .map(m => [m.fecha, (+m.importe).toFixed(2).replace('.', ','), q(cat[m.cat] || ''), q(nombreSaldo(st, m.cuenta)), q(m.nota), m.fijo ? 'sí' : 'no'].join(';'));
-  return '﻿' + ['fecha;importe;categoría;cuenta;nota;fijo', ...filas].join('\r\n') + '\r\n';
+    .map(m => [m.fecha, (+m.importe).toFixed(2).replace('.', ','), q(cat[m.cat] || ''), q(nombreSaldo(st, m.cuenta)), q(m.nota), m.fijo ? 'sí' : 'no', m.tipo === 'entrada' ? 'entrada' : 'gasto'].join(';'));
+  return '﻿' + ['fecha;importe;categoría;cuenta;nota;fijo;tipo', ...filas].join('\r\n') + '\r\n';
 }

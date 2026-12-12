@@ -13,7 +13,7 @@ App web instalable (PWA) para seguir el día a día de un plan de ahorro en pare
 | Pestaña | Qué hace |
 |---|---|
 | Hoy | Gastado este mes desde la cuenta común frente al presupuesto, lo que queda y el botón para apuntar un gasto. |
-| Gastos | Movimientos por mes, presupuesto por categoría con avisos y gastos fijos que se apuntan solos. |
+| Gastos | Movimientos por mes, presupuesto por categoría con avisos y gastos fijos que se apuntan solos. Las entradas de dinero se apuntan aparte, sin restar de los gastos, y cada mes admite una nota (por ejemplo, qué fechas cubren los datos). |
 | Cierre | Calcula el sobrante, aplica la regla de reparto y lista las transferencias. Al marcarlas, se suman a cada bolsa. |
 | Patrimonio | Bolsas y cuentas con objetivo y progreso, inversiones (aportado, valor, rentabilidad) y evolución mensual frente a la proyección. |
 | Vivienda | Simulador por escenarios con los saldos reales: entrada + gastos, lo que se lleva y lo que falta. |

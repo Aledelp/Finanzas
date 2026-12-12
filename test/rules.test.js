@@ -1,7 +1,7 @@
 // Pruebas con cifras inventadas (no corresponden a nadie).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fmt, parseNum, repartir, planCierre, planInicial, aplicarTransferencia, estadoInicial, fusionar, fijosPendientes, proyectar, necesidadVivienda, sanear, exportar, totalBolsa, addMonths, monthsBetween, estaVacio, movimientosCSV } from '../src/rules.js';
+import { gastosMes, entradasMes, fmt, parseNum, repartir, planCierre, planInicial, aplicarTransferencia, estadoInicial, fusionar, fijosPendientes, proyectar, necesidadVivienda, sanear, exportar, totalBolsa, addMonths, monthsBetween, estaVacio, movimientosCSV } from '../src/rules.js';
 
 function base() {
   const st = estadoInicial();
@@ -135,4 +135,18 @@ test('proyección y vivienda', () => {
   // 2 meses a 100, 2 meses a 2.200, 2 meses a 1.000 → 6.600 × 70 % = 4.620 a vivienda
   assert.equal(Math.round(p[6].vivienda), 1000 + 4620); assert.equal(Math.round(p[6].total), 1000 + 6600);
   assert.equal(Math.round(necesidadVivienda(esc, 80)), 58000); assert.equal(Math.round(necesidadVivienda(esc, 100)), 18000);
+});
+test('entradas de dinero: aparte, sin restar de los gastos ni del presupuesto', () => {
+  const st = estadoInicial();
+  st.movimientos.push({ id: 'g1', fecha: '2030-03-02', importe: 40, cat: 'c-ocio', cuenta: 's-comun', nota: 'Cena', mod: 1 },
+    { id: 'e1', fecha: '2030-03-05', importe: 25.5, cat: '', cuenta: 's-comun', nota: 'Devolución', tipo: 'entrada', mod: 1 },
+    { id: 'e2', fecha: '2030-03-09', importe: 10, cat: '', cuenta: 's-p1', nota: 'Cobro', tipo: 'entrada', mod: 1 });
+  st.ajustes.notasMes = { '2030-03': '  Datos parciales del 1 al 9.  ', 'mal': 'x', '2030-04': '' }; st.ajustes.mod = 1;
+  assert.equal(gastosMes(st, '2030-03').total, 40);
+  const e = entradasMes(st, '2030-03'); assert.equal(e.total, 35.5); assert.equal(e.lista.length, 2);
+  assert.equal(entradasMes(st, '2030-03', m => m.cuenta === 's-p1').total, 10);
+  const s = sanear(JSON.parse(JSON.stringify(exportar(st))));
+  assert.equal(s.movimientos.find(m => m.id === 'e1').tipo, 'entrada'); assert.equal(s.movimientos.find(m => m.id === 'g1').tipo, undefined);
+  assert.deepEqual(s.ajustes.notasMes, { '2030-03': 'Datos parciales del 1 al 9.' });
+  assert.match(movimientosCSV(st), /2030-03-05;25,50;"";"Cuenta común";"Devolución";no;entrada/);
 });
